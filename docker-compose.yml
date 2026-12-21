@@ -33,7 +33,7 @@ services:
     pids_limit: 64
 
   redis:
-    image: redis:7.4-alpine
+    image: redis:8.12-alpine
     # ACL por linha de comando: cada token é um argumento separado.
     # O usuário do sensor só executa XADD em uma única chave; o da API só assina um canal.
     command:
