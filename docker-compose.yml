@@ -1,0 +1,280 @@
+name: gridtrap
+
+x-hardening: &hardening
+  read_only: true
+  cap_drop: [ALL]
+  security_opt:
+    - no-new-privileges:true
+  restart: unless-stopped
+
+services:
+  sensor:
+    <<: *hardening
+    build: ./sensor
+    ports:
+      - "502:5020"
+      - "2404:2404"
+      - "20000:20000"
+    environment:
+      GRIDTRAP_SENSOR_ID: ${GRIDTRAP_SENSOR_ID:-sensor-local}
+      GRIDTRAP_REDIS_URL: redis://sensor:${SENSOR_REDIS_PASSWORD:?defina no .env}@redis:6379/0
+    volumes:
+      - sensor-data:/data
+    # Endereços fixos: o bloqueio de egresso em deploy/firewall/sensor-egress.sh depende deles.
+    networks:
+      exposed:
+        ipv4_address: 10.230.10.10
+      ingest:
+        ipv4_address: 10.230.11.10
+    depends_on:
+      redis:
+        condition: service_healthy
+    mem_limit: 256m
+    pids_limit: 64
+
+  redis:
+    image: redis:7.4-alpine
+    # ACL por linha de comando: cada token é um argumento separado.
+    # O usuário do sensor só executa XADD em uma única chave; o da API só assina um canal.
+    command:
+      - redis-server
+      - --appendonly
+      - "yes"
+      - --user
+      - default
+      - "off"
+      - --user
+      - sensor
+      - "on"
+      - ">${SENSOR_REDIS_PASSWORD:?defina no .env}"
+      - "~gridtrap:events"
+      - "-@all"
+      - "+xadd"
+      - "+ping"
+      - --user
+      - ingestor
+      - "on"
+      - ">${INGESTOR_REDIS_PASSWORD:?defina no .env}"
+      - "~gridtrap:*"
+      - "-@all"
+      - "+xreadgroup"
+      - "+xack"
+      - "+xautoclaim"
+      - "+xgroup|create"
+      - "+xadd"
+      - "+xinfo|groups"
+      - "+xpending"
+      - "+ping"
+      - "&gridtrap:live"
+      - "+publish"
+      - --user
+      - api
+      - "on"
+      - ">${API_REDIS_PASSWORD:?defina no .env}"
+      - "&gridtrap:live"
+      - "-@all"
+      - "+subscribe"
+      - "+unsubscribe"
+      - "+ping"
+    volumes:
+      - redis-data:/data
+    networks:
+      ingest:
+        ipv4_address: 10.230.11.20
+      live: {}
+    healthcheck:
+      test:
+        - CMD
+        - redis-cli
+        - --user
+        - ingestor
+        - --pass
+        - ${INGESTOR_REDIS_PASSWORD}
+        - --no-auth-warning
+        - ping
+      interval: 5s
+      retries: 10
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+
+  postgis:
+    image: postgis/postgis:16-3.4
+    environment:
+      POSTGRES_DB: gridtrap
+      POSTGRES_USER: gridtrap
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina no .env}
+      API_DB_PASSWORD: ${API_DB_PASSWORD:?defina no .env}
+      CLASSIFIER_DB_PASSWORD: ${CLASSIFIER_DB_PASSWORD:?defina no .env}
+    volumes:
+      - postgis-data:/var/lib/postgresql/data
+      - ./postgis/initdb/20-api-role.sh:/docker-entrypoint-initdb.d/20-api-role.sh:ro
+      - ./postgis/initdb/30-classifier-role.sh:/docker-entrypoint-initdb.d/30-classifier-role.sh:ro
+    networks: [backend]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "gridtrap", "-d", "gridtrap"]
+      interval: 5s
+      retries: 10
+    restart: unless-stopped
+
+  ingestor:
+    <<: *hardening
+    build: ./ingestor
+    environment:
+      GRIDTRAP_REDIS_URL: redis://ingestor:${INGESTOR_REDIS_PASSWORD}@redis:6379/0
+      GRIDTRAP_DATABASE_URL: postgresql://gridtrap:${POSTGRES_PASSWORD}@postgis:5432/gridtrap
+      GRIDTRAP_GEOIP_CITY_DB: ${GRIDTRAP_GEOIP_CITY_DB:-}
+      GRIDTRAP_GEOIP_ASN_DB: ${GRIDTRAP_GEOIP_ASN_DB:-}
+    volumes:
+      - geoip-data:/usr/share/GeoIP:ro
+    networks: [ingest, backend]
+    depends_on:
+      redis:
+        condition: service_healthy
+      postgis:
+        condition: service_healthy
+    mem_limit: 512m
+
+  classifier:
+    <<: *hardening
+    build: ./classifier
+    environment:
+      GRIDTRAP_DATABASE_URL: postgresql://gridtrap_classifier:${CLASSIFIER_DB_PASSWORD}@postgis:5432/gridtrap
+      GRIDTRAP_OLLAMA_URL: http://ollama:11434
+      GRIDTRAP_CLASSIFIER_MODEL: ${GRIDTRAP_CLASSIFIER_MODEL:-qwen3.5:4b}
+      GRIDTRAP_LLM_CALLS_PER_HOUR: ${GRIDTRAP_LLM_CALLS_PER_HOUR:-60}
+      GRIDTRAP_ACTIVITY_IDLE_GAP_S: ${GRIDTRAP_ACTIVITY_IDLE_GAP_S:-900}
+    # Fora da rede do sensor e da API, e sem saída para a internet: o modelo roda no host.
+    networks: [backend, llm]
+    depends_on:
+      postgis:
+        condition: service_healthy
+      ingestor:
+        condition: service_started
+      ollama:
+        condition: service_healthy
+    mem_limit: 256m
+    pids_limit: 64
+
+  # Modelo local. Rede interna e sem porta publicada: só o classificador o alcança, e o
+  # modelo não tem como enviar nada para fora. Com GPU NVIDIA, somar docker-compose.gpu.yml.
+  ollama:
+    <<: *hardening
+    image: ollama/ollama:0.40.22
+    environment:
+      # Sem recursos de nuvem: o servidor não tenta falar com ollama.com.
+      OLLAMA_NO_CLOUD: "1"
+    volumes:
+      - ollama-models:/root/.ollama
+    tmpfs:
+      - /tmp
+    networks: [llm]
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 10s
+      retries: 10
+    mem_limit: 8g
+    pids_limit: 256
+
+  # Baixa o modelo para o volume compartilhado, numa rede com saída usada só por este job:
+  #   docker compose --profile llm run --rm ollama-pull
+  ollama-pull:
+    image: ollama/ollama:0.40.22
+    profiles: [llm]
+    entrypoint:
+      - /bin/sh
+      - -c
+      - ollama serve >/dev/null 2>&1 & sleep 3 && ollama pull "$$GRIDTRAP_CLASSIFIER_MODEL"
+    environment:
+      GRIDTRAP_CLASSIFIER_MODEL: ${GRIDTRAP_CLASSIFIER_MODEL:-qwen3.5:4b}
+    volumes:
+      - ollama-models:/root/.ollama
+    networks: [llm-pull]
+
+  api:
+    <<: *hardening
+    build: ./api
+    # Só no loopback: na publicação a API fica atrás de um proxy reverso com TLS.
+    ports:
+      - "127.0.0.1:${GRIDTRAP_API_PORT:-8000}:8000"
+    environment:
+      GRIDTRAP_DATABASE_URL: postgresql://gridtrap_api:${API_DB_PASSWORD}@postgis:5432/gridtrap
+      GRIDTRAP_REDIS_URL: redis://api:${API_REDIS_PASSWORD}@redis:6379/0
+      GRIDTRAP_ALLOWED_ORIGINS: ${GRIDTRAP_ALLOWED_ORIGINS:-http://localhost:8080,http://localhost:5173}
+    networks: [web, live, backend]
+    depends_on:
+      redis:
+        condition: service_healthy
+      postgis:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/ready', timeout=3)"
+      interval: 10s
+      retries: 6
+    mem_limit: 384m
+    pids_limit: 64
+
+  web:
+    <<: *hardening
+    build:
+      context: ./web
+      args:
+        VITE_SENSOR_LONLAT: ${GRIDTRAP_SENSOR_LONLAT:-}
+    # Página e API na mesma origem: o nginx serve o build e repassa /api para a API.
+    ports:
+      - "127.0.0.1:${GRIDTRAP_WEB_PORT:-8080}:8080"
+    tmpfs:
+      - /tmp
+    networks: [web]
+    depends_on:
+      api:
+        condition: service_healthy
+    mem_limit: 64m
+    pids_limit: 32
+
+  geoipupdate:
+    image: maxmindinc/geoipupdate:v7.1.0
+    profiles: [geoip]
+    environment:
+      GEOIPUPDATE_ACCOUNT_ID: ${GEOIPUPDATE_ACCOUNT_ID:-}
+      GEOIPUPDATE_LICENSE_KEY: ${GEOIPUPDATE_LICENSE_KEY:-}
+      GEOIPUPDATE_EDITION_IDS: GeoLite2-City GeoLite2-ASN
+      GEOIPUPDATE_FREQUENCY: "0"
+    volumes:
+      - geoip-data:/usr/share/GeoIP
+
+# Sensor e API nunca dividem uma rede: o sensor fala só com o Redis (ingest), a API chega ao
+# Redis por outra rede (live) e ao banco pela backend.
+networks:
+  # Endereços dinâmicos saem da metade alta (ip_range); os fixos ficam na metade baixa.
+  exposed:
+    ipam:
+      config:
+        - subnet: 10.230.10.0/24
+          ip_range: 10.230.10.128/25
+  web: {}
+  ingest:
+    internal: true
+    ipam:
+      config:
+        - subnet: 10.230.11.0/24
+          ip_range: 10.230.11.128/25
+  live:
+    internal: true
+  llm:
+    internal: true
+  llm-pull: {}
+  backend:
+    internal: true
+
+volumes:
+  sensor-data:
+  redis-data:
+  postgis-data:
+  geoip-data:
+  ollama-models:

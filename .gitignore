@@ -1,0 +1,24 @@
+.venv/
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+data/
+*.jsonl
+.env
+
+# Segredos e dados de operação: ficam só na máquina.
+.env.*
+!.env.example
+*.dump
+*.mmdb
+*.pem
+*.key
+
+# Editor e sistema.
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini

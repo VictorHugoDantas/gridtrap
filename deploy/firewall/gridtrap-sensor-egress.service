@@ -1,0 +1,14 @@
+[Unit]
+Description=GridTrap: bloqueio de egresso do container do sensor
+After=docker.service
+Requires=docker.service
+PartOf=docker.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/sh /opt/gridtrap/deploy/firewall/sensor-egress.sh apply
+ExecStop=/bin/sh /opt/gridtrap/deploy/firewall/sensor-egress.sh remove
+
+[Install]
+WantedBy=multi-user.target

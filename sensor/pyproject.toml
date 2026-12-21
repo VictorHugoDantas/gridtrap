@@ -1,0 +1,48 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "gridtrap-sensor"
+version = "0.1.0"
+description = "Sensor honeypot que emula a RTU de um alimentador de distribuição via Modbus/TCP, IEC 60870-5-104 e DNP3."
+requires-python = ">=3.11"
+license = "MIT"
+dependencies = []
+
+[project.optional-dependencies]
+redis = ["redis>=5"]
+dev = [
+    "redis>=5",
+    "pytest>=8",
+    "pytest-asyncio>=0.23",
+    "pytest-cov>=5",
+    "pymodbus>=3.6",
+    "c104>=2.2",
+    "ruff>=0.5",
+    "pip-audit>=2.7",
+]
+
+[project.scripts]
+gridtrap-sensor = "gridtrap_sensor.__main__:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+markers = ["integration: exige Redis real (GRIDTRAP_TEST_REDIS_URL)"]
+testpaths = ["tests"]
+addopts = "--cov=gridtrap_sensor --cov-report=term-missing"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "S", "UP", "ASYNC", "BLE"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101", "S311"]
+"scripts/*" = ["S101"]
