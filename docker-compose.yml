@@ -100,7 +100,7 @@ services:
     restart: unless-stopped
 
   postgis:
-    image: postgis/postgis:16-3.4
+    image: postgis/postgis:16-3.6
     environment:
       POSTGRES_DB: gridtrap
       POSTGRES_USER: gridtrap
