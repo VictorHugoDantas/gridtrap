@@ -28,3 +28,4 @@ Formato: contexto, decisão, alternativas consideradas e consequências.
 | [0022](0022-modelo-isolado-e-saida-validada.md) | Modelo de linguagem com entrada não confiável e saída validada |
 | [0023](0023-classificador-como-servico-proprio.md) | Classificador como serviço próprio, com role e saída de rede dedicados |
 | [0024](0024-modelo-local-no-ollama.md) | Modelo local no Ollama, com técnicas e intenção possível vindas dos passos |
+| [0025](0025-demonstracao-estatica-separada.md) | Demonstração estática no GitHub Pages, separada do honeypot |

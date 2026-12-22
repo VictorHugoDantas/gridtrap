@@ -1,0 +1,778 @@
+[
+  {
+    "activity": {
+      "model": null,
+      "intent": "port_scan",
+      "source": "rules",
+      "summary": "Conexões abertas e encerradas sem nenhuma requisição de protocolo: varredura de portas.",
+      "requests": 0,
+      "confidence": "high",
+      "techniques": ["T0846"],
+      "max_severity": "info",
+      "sophistication": "low"
+    },
+    "sessions": [
+      {
+        "events": [
+          {
+            "details": {},
+            "category": "connection",
+            "severity": "info",
+            "offset_ms": 0,
+            "event_type": "connection_open"
+          },
+          {
+            "details": {
+              "reason": "client_closed",
+              "bytes_in": 0,
+              "requests": 0,
+              "duration_ms": 1
+            },
+            "category": "connection",
+            "severity": "info",
+            "offset_ms": 1,
+            "event_type": "connection_close"
+          }
+        ],
+        "protocol": "iec104"
+      }
+    ]
+  },
+  {
+    "activity": {
+      "model": null,
+      "intent": "non_ics_probe",
+      "source": "rules",
+      "summary": "Só enviou bytes que não formam um quadro do protocolo da porta, como HTTP ou TLS: varredura genérica, sem conhecimento de automação.",
+      "requests": 1,
+      "confidence": "high",
+      "techniques": ["T0846"],
+      "max_severity": "medium",
+      "sophistication": "low"
+    },
+    "sessions": [
+      {
+        "events": [
+          {
+            "details": {},
+            "category": "connection",
+            "severity": "info",
+            "offset_ms": 0,
+            "event_type": "connection_open"
+          },
+          {
+            "details": {
+              "error": "protocol id 21536",
+              "raw_hex": "474554202f20485454502f312e310d0a486f73743a20780d0a0d0a"
+            },
+            "category": "malformed",
+            "severity": "medium",
+            "offset_ms": 18,
+            "event_type": "request"
+          },
+          {
+            "details": { "reason": "malformed", "bytes_in": 27, "requests": 0, "duration_ms": 19 },
+            "category": "connection",
+            "severity": "info",
+            "offset_ms": 19,
+            "event_type": "connection_close"
+          }
+        ],
+        "protocol": "modbus"
+      }
+    ]
+  },
+  {
+    "activity": {
+      "model": null,
+      "intent": "identification",
+      "source": "rules",
+      "summary": "Leu a identificação do equipamento e no máximo alguns pontos, sem alterar nada: coleta de inventário típica de buscadores de dispositivos.",
+      "requests": 1,
+      "confidence": "high",
+      "techniques": ["T0888"],
+      "max_severity": "medium",
+      "sophistication": "low"
+    },
+    "sessions": [
+      {
+        "events": [
+          {
+            "details": {},
+            "category": "connection",
+            "severity": "info",
+            "offset_ms": 0,
+            "event_type": "connection_open"
+          },
+          {
+            "details": {
+              "extra": { "object_id": 0, "read_device_id_code": 1 },
+              "raw_hex": "000100000005012b0e0100",
+              "unit_id": 1,
+              "function_code": 43,
+              "function_name": "encapsulated_interface"
+            },
+            "category": "fingerprint",
+            "severity": "medium",
+            "offset_ms": 8,
+            "event_type": "request"
+          },
+          {
+            "details": {
+              "reason": "client_closed",
+              "bytes_in": 11,
+              "requests": 1,
+              "duration_ms": 309
+            },
+            "category": "connection",
+            "severity": "info",
+            "offset_ms": 309,
+            "event_type": "connection_close"
+          }
+        ],
+        "protocol": "modbus"
+      }
+    ]
+  },
+  {
+    "activity": {
+      "model": "qwen3.5:4b",
+      "intent": "disruption",
+      "source": "cache",
+      "summary": "O atacante leu configurações e medições, selecionou o disjuntor em DNP3 e o operou para abrir. Isso causaria interrupção de energia na linha de distribuição.",
+      "requests": 17,
+      "confidence": "high",
+      "techniques": ["T0831", "T0836", "T0855", "T0888", "T0861"],
+      "max_severity": "critical",
+      "sophistication": "high"
+    },
+    "sessions": [
+      {
+        "events": [
+          {
+            "details": {},
+            "category": "connection",
+            "severity": "info",
+            "offset_ms": 0,
+            "event_type": "connection_open"
+          },
+          {
+            "details": {
+              "extra": { "object_id": 0, "read_device_id_code": 1 },
+              "raw_hex": "000100000005012b0e0100",
+              "unit_id": 1,
+              "function_code": 43,
+              "function_name": "encapsulated_interface"
+            },
+            "category": "fingerprint",
+            "severity": "medium",
+            "offset_ms": 3,
+            "event_type": "request"
+          },
+          {
+            "details": {
+              "address": 0,
+              "raw_hex": "00020000000601030000000c",
+              "unit_id": 1,
+              "quantity": 12,
+              "function_code": 3,
+              "function_name": "read_holding_registers"
+            },
+            "category": "read",
+            "severity": "low",
+            "offset_ms": 8,
+            "event_type": "request"
+          },
+          {
+            "details": {
+              "address": 100,
+              "raw_hex": "000300000006010300640005",
+              "unit_id": 1,
+              "quantity": 5,
+              "function_code": 3,
+              "function_name": "read_holding_registers"
+            },
+            "category": "read",
+            "severity": "low",
+            "offset_ms": 19,
+            "event_type": "request"
+          },
+          {
+            "details": {
+              "values": [9999],
+              "address": 100,
+              "raw_hex": "00040000000601060064270f",
+              "unit_id": 1,
+              "quantity": 1,
+              "function_code": 6,
+              "function_name": "write_single_register"
+            },
+            "category": "write",
+            "severity": "high",
+            "offset_ms": 22,
+            "event_type": "request"
+          },
+          {
+            "details": {
+              "values": [0],
+              "address": 0,
+              "raw_hex": "000500000006010500000000",
+              "unit_id": 1,
+              "quantity": 1,
+              "function_code": 5,
+              "function_name": "write_single_coil",
+              "breaker_command": "open"
+            },
+            "category": "critical_command",
+            "severity": "critical",
+            "offset_ms": 30,
+            "event_type": "request"
+          },
+          {
+            "details": {
+              "address": 0,
+              "raw_hex": "00060000000601030000000c",
+              "unit_id": 1,
+              "quantity": 12,
+              "function_code": 3,
+              "function_name": "read_holding_registers"
+            },
+            "category": "read",
+            "severity": "low",
+            "offset_ms": 38,
+            "event_type": "request"
+          },
+          {
+            "details": {
+              "reason": "client_closed",
+              "bytes_in": 71,
+              "requests": 6,
+              "duration_ms": 48
+            },
+            "category": "connection",
+            "severity": "info",
+            "offset_ms": 48,
+            "event_type": "connection_close"
+          }
+        ],
+        "protocol": "modbus"
+      },
+      {
+        "events": [
+          {
+            "details": {},
+            "category": "connection",
+            "severity": "info",
+            "offset_ms": 1425,
+            "event_type": "connection_open"
+          },
+          {
+            "details": { "frame": "U", "raw_hex": "680407000000", "function_name": "STARTDT_ACT" },
+            "category": "connection",
+            "severity": "info",
+            "offset_ms": 1443,
+            "event_type": "request"
+          },
+          {
+            "details": {
+              "ioa": 0,
+              "qoi": 20,
+              "cause": "activation",
+              "frame": "I",
+              "raw_hex": "680e0000000064010600ffff00000014",
+              "type_id": 100,
+              "response": "activation_con",
+              "function_name": "C_IC_NA_1",
+              "common_address": 65535
+            },
+            "category": "read",
+            "severity": "low",
+            "offset_ms": 1446,
+            "event_type": "request"
+          },
+          {
+            "details": {
+              "ioa": 0,
+              "cause": "activation",
+              "clock": "2026-12-21T18:07:38.910",
+              "frame": "I",
+              "raw_hex": "681402000a0067010600ffff000000fe970712150c1a",
+              "type_id": 103,
+              "response": "activation_con",
+              "function_name": "C_CS_NA_1",
+              "common_address": 65535
+            },
+            "category": "write",
+            "severity": "medium",
+            "offset_ms": 1450,
+            "event_type": "request"
+          },
+          {
+            "details": {
+              "ioa": 4001,
+              "cause": "activation",
+              "frame": "I",
+              "value": 9999.0,
+              "select": false,
+              "raw_hex": "681204000c00320106000100a10f00003c1c4600",
+              "type_id": 50,
+              "response": "activation_con",
+              "function_name": "C_SE_NC_1",
+              "common_address": 1
+            },
+            "category": "write",
+            "severity": "high",
+            "offset_ms": 2500,
+            "event_type": "request"
+          },
+          {
+            "details": {
+              "ioa": 3001,
+              "cause": "activation",
+              "frame": "I",
+              "select": false,
+              "command": "off",
+              "raw_hex": "680e060010002e0106000100b90b0001",
+              "type_id": 46,
+              "response": "activation_con",
+              "function_name": "C_DC_NA_1",
+              "common_address": 1,
+              "breaker_command": "open"
+            },
+            "category": "critical_command",
+            "severity": "critical",
+            "offset_ms": 2502,
+            "event_type": "request"
+          },
+          {
+            "details": {
+              "ioa": 2004,
+              "cause": "request",
+              "frame": "I",
+              "raw_hex": "680d08001400660105000100d40700",
+              "type_id": 102,
+              "response": "requested",
+              "function_name": "C_RD_NA_1",
+              "common_address": 1
+            },
+            "category": "read",
+            "severity": "low",
+            "offset_ms": 2505,
+            "event_type": "request"
+          },
+          {
+            "details": {
+              "reason": "client_closed",
+              "bytes_in": 101,
+              "requests": 7,
+              "duration_ms": 1189
+            },
+            "category": "connection",
+            "severity": "info",
+            "offset_ms": 2614,
+            "event_type": "connection_close"
+          }
+        ],
+        "protocol": "iec104"
+      },
+      {
+        "events": [
+          {
+            "details": {},
+            "category": "connection",
+            "severity": "info",
+            "offset_ms": 4177,
+            "event_type": "connection_open"
+          },
+          {
+            "details": {
+              "source": 1,
+              "raw_hex": "056405c90a000100feda",
+              "destination": 10,
+              "function_name": "REQUEST_LINK_STATUS",
+              "link_function": "REQUEST_LINK_STATUS"
+            },
+            "category": "connection",
+            "severity": "info",
+            "offset_ms": 4179,
+            "event_type": "request"
+          },
+          {
+            "details": {
+              "source": 1,
+              "app_seq": 0,
+              "objects": ["g0v254 q06"],
+              "raw_hex": "05640bc40a000100acd1c0c00100fe065db9",
+              "destination": 10,
+              "function_code": 1,
+              "function_name": "READ",
+              "link_function": "UNCONFIRMED_USER_DATA"
+            },
+            "category": "fingerprint",
+            "severity": "medium",
+            "offset_ms": 4181,
+            "event_type": "request"
+          },
+          {
+            "details": {
+              "source": 1,
+              "app_seq": 1,
+              "objects": ["g60v1 q06"],
+              "raw_hex": "05640bc40a000100acd1c1c1013c01061ec6",
+              "destination": 10,
+              "function_code": 1,
+              "function_name": "READ",
+              "link_function": "UNCONFIRMED_USER_DATA"
+            },
+            "category": "read",
+            "severity": "low",
+            "offset_ms": 4184,
+            "event_type": "request"
+          },
+          {
+            "details": {
+              "source": 1,
+              "app_seq": 2,
+              "objects": ["g12v1 q28"],
+              "raw_hex": "05641ac40a0001008a1cc2c2030c012801000000810164000000e11b0000000000ffff",
+              "controls": [
+                {
+                  "code": 129,
+                  "count": 1,
+                  "group": 12,
+                  "index": 0,
+                  "state": false,
+                  "status": "SUCCESS"
+                }
+              ],
+              "destination": 10,
+              "function_code": 3,
+              "function_name": "SELECT",
+              "link_function": "UNCONFIRMED_USER_DATA",
+              "breaker_command": "open"
+            },
+            "category": "critical_command",
+            "severity": "critical",
+            "offset_ms": 4189,
+            "event_type": "request"
+          },
+          {
+            "details": {
+              "source": 1,
+              "app_seq": 3,
+              "objects": ["g12v1 q28"],
+              "raw_hex": "05641ac40a0001008a1cc3c3040c012801000000810164000000a5800000000000ffff",
+              "controls": [
+                {
+                  "code": 129,
+                  "count": 1,
+                  "group": 12,
+                  "index": 0,
+                  "state": false,
+                  "status": "SUCCESS"
+                }
+              ],
+              "destination": 10,
+              "function_code": 4,
+              "function_name": "OPERATE",
+              "link_function": "UNCONFIRMED_USER_DATA",
+              "breaker_command": "open"
+            },
+            "category": "critical_command",
+            "severity": "critical",
+            "offset_ms": 4193,
+            "event_type": "request"
+          },
+          {
+            "details": {
+              "reason": "client_closed",
+              "bytes_in": 116,
+              "requests": 5,
+              "duration_ms": 18
+            },
+            "category": "connection",
+            "severity": "info",
+            "offset_ms": 4195,
+            "event_type": "connection_close"
+          }
+        ],
+        "protocol": "dnp3"
+      }
+    ]
+  },
+  {
+    "activity": {
+      "model": null,
+      "intent": "enumeration",
+      "source": "rules",
+      "summary": "Percorreu medições e estados da RTU repetidas vezes, sem escrita nem comando: mapeamento dos pontos do alimentador.",
+      "requests": 9,
+      "confidence": "medium",
+      "techniques": ["T0861", "T0801"],
+      "max_severity": "low",
+      "sophistication": "medium"
+    },
+    "sessions": [
+      {
+        "events": [
+          {
+            "details": {},
+            "category": "connection",
+            "severity": "info",
+            "offset_ms": 0,
+            "event_type": "connection_open"
+          },
+          {
+            "details": {
+              "address": 0,
+              "raw_hex": "00010000000601030000000c",
+              "unit_id": 1,
+              "quantity": 12,
+              "function_code": 3,
+              "function_name": "read_holding_registers"
+            },
+            "category": "read",
+            "severity": "low",
+            "offset_ms": 10,
+            "event_type": "request"
+          },
+          {
+            "details": {
+              "address": 0,
+              "raw_hex": "00020000000601030000000c",
+              "unit_id": 1,
+              "quantity": 12,
+              "function_code": 3,
+              "function_name": "read_holding_registers"
+            },
+            "category": "read",
+            "severity": "low",
+            "offset_ms": 14,
+            "event_type": "request"
+          },
+          {
+            "details": {
+              "address": 0,
+              "raw_hex": "00030000000601030000000c",
+              "unit_id": 1,
+              "quantity": 12,
+              "function_code": 3,
+              "function_name": "read_holding_registers"
+            },
+            "category": "read",
+            "severity": "low",
+            "offset_ms": 14,
+            "event_type": "request"
+          },
+          {
+            "details": {
+              "address": 0,
+              "raw_hex": "00040000000601030000000c",
+              "unit_id": 1,
+              "quantity": 12,
+              "function_code": 3,
+              "function_name": "read_holding_registers"
+            },
+            "category": "read",
+            "severity": "low",
+            "offset_ms": 23,
+            "event_type": "request"
+          },
+          {
+            "details": {
+              "address": 0,
+              "raw_hex": "00050000000601030000000c",
+              "unit_id": 1,
+              "quantity": 12,
+              "function_code": 3,
+              "function_name": "read_holding_registers"
+            },
+            "category": "read",
+            "severity": "low",
+            "offset_ms": 25,
+            "event_type": "request"
+          },
+          {
+            "details": {
+              "address": 0,
+              "raw_hex": "00060000000601030000000c",
+              "unit_id": 1,
+              "quantity": 12,
+              "function_code": 3,
+              "function_name": "read_holding_registers"
+            },
+            "category": "read",
+            "severity": "low",
+            "offset_ms": 27,
+            "event_type": "request"
+          },
+          {
+            "details": {
+              "address": 0,
+              "raw_hex": "000700000006010100000005",
+              "unit_id": 1,
+              "quantity": 5,
+              "function_code": 1,
+              "function_name": "read_coils"
+            },
+            "category": "read",
+            "severity": "low",
+            "offset_ms": 28,
+            "event_type": "request"
+          },
+          {
+            "details": {
+              "address": 100,
+              "raw_hex": "000800000006010300640005",
+              "unit_id": 1,
+              "quantity": 5,
+              "function_code": 3,
+              "function_name": "read_holding_registers"
+            },
+            "category": "read",
+            "severity": "low",
+            "offset_ms": 29,
+            "event_type": "request"
+          },
+          {
+            "details": {
+              "address": 0,
+              "raw_hex": "000900000006010200000005",
+              "unit_id": 1,
+              "quantity": 5,
+              "function_code": 2,
+              "function_name": "read_discrete_inputs"
+            },
+            "category": "read",
+            "severity": "low",
+            "offset_ms": 30,
+            "event_type": "request"
+          },
+          {
+            "details": {
+              "reason": "client_closed",
+              "bytes_in": 108,
+              "requests": 9,
+              "duration_ms": 31
+            },
+            "category": "connection",
+            "severity": "info",
+            "offset_ms": 31,
+            "event_type": "connection_close"
+          }
+        ],
+        "protocol": "modbus"
+      }
+    ]
+  },
+  {
+    "activity": {
+      "model": "qwen3.5:4b",
+      "intent": "manipulation",
+      "source": "llm",
+      "summary": "O invasor tentou ler e alterar os parâmetros de proteção do sistema sem operar o disjuntor, indicando um esforço para modificar a lógica de segurança da rede elétrica. Se bem-sucedido, isso poderia causar mal funcionamento ou danos ao equipamento.",
+      "requests": 5,
+      "confidence": "high",
+      "techniques": ["T0836", "T0855", "T0888"],
+      "max_severity": "high",
+      "sophistication": "medium"
+    },
+    "sessions": [
+      {
+        "events": [
+          {
+            "details": {},
+            "category": "connection",
+            "severity": "info",
+            "offset_ms": 0,
+            "event_type": "connection_open"
+          },
+          {
+            "details": {
+              "extra": { "object_id": 0, "read_device_id_code": 1 },
+              "raw_hex": "000100000005012b0e0100",
+              "unit_id": 1,
+              "function_code": 43,
+              "function_name": "encapsulated_interface"
+            },
+            "category": "fingerprint",
+            "severity": "medium",
+            "offset_ms": 1,
+            "event_type": "request"
+          },
+          {
+            "details": {
+              "address": 100,
+              "raw_hex": "000200000006010300640005",
+              "unit_id": 1,
+              "quantity": 5,
+              "function_code": 3,
+              "function_name": "read_holding_registers"
+            },
+            "category": "read",
+            "severity": "low",
+            "offset_ms": 2,
+            "event_type": "request"
+          },
+          {
+            "details": {
+              "values": [9999],
+              "address": 100,
+              "raw_hex": "00030000000601060064270f",
+              "unit_id": 1,
+              "quantity": 1,
+              "function_code": 6,
+              "function_name": "write_single_register"
+            },
+            "category": "write",
+            "severity": "high",
+            "offset_ms": 3,
+            "event_type": "request"
+          },
+          {
+            "details": {
+              "values": [1],
+              "address": 101,
+              "raw_hex": "000400000006010600650001",
+              "unit_id": 1,
+              "quantity": 1,
+              "function_code": 6,
+              "function_name": "write_single_register"
+            },
+            "category": "write",
+            "severity": "high",
+            "offset_ms": 5,
+            "event_type": "request"
+          },
+          {
+            "details": {
+              "address": 100,
+              "raw_hex": "000500000006010300640005",
+              "unit_id": 1,
+              "quantity": 5,
+              "function_code": 3,
+              "function_name": "read_holding_registers"
+            },
+            "category": "read",
+            "severity": "low",
+            "offset_ms": 6,
+            "event_type": "request"
+          },
+          {
+            "details": {
+              "reason": "client_closed",
+              "bytes_in": 59,
+              "requests": 5,
+              "duration_ms": 7
+            },
+            "category": "connection",
+            "severity": "info",
+            "offset_ms": 7,
+            "event_type": "connection_close"
+          }
+        ],
+        "protocol": "modbus"
+      }
+    ]
+  }
+]

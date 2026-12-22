@@ -210,6 +210,8 @@ flowchart LR
 
 O nginx serve o bundle e faz proxy de `/api/` e `/api/v1/live` para a API. Página e API ficam na mesma origem, e a CSP não libera nada externo (ADR 0016).
 
+A demonstração pública (`web/demo/`) monta o mesmo `App` com o transporte trocado: as rotas da API e o WebSocket são atendidos no navegador, a partir de sessões gravadas do sensor. É publicada no GitHub Pages e não entra na imagem de produção (ADR 0025).
+
 ### Topologia de rede (compose)
 
 | Rede | Tipo | Membros |

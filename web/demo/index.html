@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- O GitHub Pages não permite definir cabeçalhos; esta é a CSP do nginx no que cabe em meta. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; worker-src 'self' blob:; child-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="referrer" content="no-referrer" />
+    <meta
+      name="description"
+      content="Honeypot de subestação 13,8 kV (Modbus, IEC 104 e DNP3): painel de demonstração com ataques simulados."
+    />
+    <meta name="theme-color" content="#0a1017" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://victorhugodantas.github.io/gridtrap/" />
+    <meta property="og:title" content="GridTrap: honeypot de subestação 13,8 kV" />
+    <meta
+      property="og:description"
+      content="Painel de demonstração com ataques simulados em Modbus, IEC 104 e DNP3."
+    />
+    <meta property="og:image" content="https://victorhugodantas.github.io/gridtrap/previa.png" />
+    <link rel="icon" type="image/svg+xml" href="../public/favicon.svg" />
+    <title>GridTrap: demonstração</title>
+  </head>
+  <body>
+    <p class="demo-notice">
+      <strong>Demonstração.</strong> Ataques simulados, com origens fictícias.
+      <a href="https://github.com/VictorHugoDantas/gridtrap">Código no GitHub</a>
+    </p>
+    <div id="root"></div>
+    <script type="module" src="./main.tsx"></script>
+  </body>
+</html>

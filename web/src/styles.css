@@ -392,6 +392,8 @@ button:focus-visible {
 
 .event-category {
   font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
@@ -406,6 +408,8 @@ button:focus-visible {
 }
 
 .event-function {
+  /* Encolhe antes da categoria, que é a informação principal da linha. */
+  flex-shrink: 1000;
   font-family: var(--mono);
   font-size: 0.75rem;
   color: var(--muted);
@@ -668,6 +672,7 @@ button:focus-visible {
   }
 
   .panel-left > .card:first-child .bars,
+  .panel-left > .card:first-child .intent-split,
   .panel-left > .card:first-child .rankings {
     display: none;
   }
@@ -676,8 +681,7 @@ button:focus-visible {
     top: 4.6rem;
     left: 0.75rem;
     width: auto;
-    bottom: auto;
-    max-height: 50%;
+    background: var(--surface-solid);
   }
 }
 

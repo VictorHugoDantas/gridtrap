@@ -20,7 +20,7 @@ export default defineConfig({
   },
   test: {
     environment: "node",
-    include: ["src/**/*.test.{ts,tsx}"],
+    include: ["{src,demo}/**/*.test.{ts,tsx}"],
     restoreMocks: true,
     coverage: {
       provider: "v8",

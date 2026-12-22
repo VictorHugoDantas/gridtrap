@@ -8,7 +8,9 @@ Honeypot que emula a RTU de um alimentador de distribuição de 13,8 kV, registr
 
 **Status:** as seis fases estão concluídas e validadas com o stack completo rodando localmente. Ver [roadmap](docs/ARQUITETURA.md#roadmap).
 
-![Painel do GridTrap: estatísticas das últimas 24 horas, feed ao vivo e a avaliação de uma atividade que abriu o disjuntor por DNP3](docs/img/painel.png)
+**Demonstração:** [victorhugodantas.github.io/gridtrap](https://victorhugodantas.github.io/gridtrap/). É o mesmo painel, com ataques gravados do próprio sensor e origens fictícias. Clique num evento da lista para abrir a sessão e a avaliação. O honeypot em si nunca expõe o painel ([ADR 0025](docs/decisoes/0025-demonstracao-estatica-separada.md)).
+
+[![Painel do GridTrap na demonstração: estatísticas das últimas 24 horas, feed ao vivo, arcos dos ataques no globo e a avaliação de uma atividade que abriu o disjuntor por DNP3](docs/img/painel.png)](https://victorhugodantas.github.io/gridtrap/)
 
 ## Contexto
 
@@ -161,6 +163,8 @@ npm ci
 npm run dev                       # http://localhost:5173, /api repassado para GRIDTRAP_API_URL
 npm test
 ```
+
+A demonstração pública é um site estático, gerado em `web/dist-demo` por `npm run build:demo` e publicado pelo workflow [pages.yml](.github/workflows/pages.yml).
 
 A posição do sensor no mapa vem de `GRIDTRAP_SENSOR_LONLAT` (`longitude,latitude`), aplicada no build da imagem.
 

@@ -1,6 +1,9 @@
 node_modules
 dist
+dist-demo
 coverage
 **/*.test.ts
 **/*.test.tsx
 src/testing
+demo
+vite.demo.config.ts
