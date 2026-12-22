@@ -20,6 +20,10 @@ updates:
     directory: /web
     schedule:
       interval: weekly
+    ignore:
+      # O typescript-eslint ainda não aceita o TypeScript 7.
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
@@ -44,7 +48,23 @@ updates:
     directory: /web
     schedule:
       interval: weekly
+    ignore:
+      # Mudar junto com o node-version do CI.
+      - dependency-name: node
+        update-types: ["version-update:semver-major"]
+      # Versão menor ímpar é a linha de desenvolvimento do nginx; a troca de linha é manual.
+      - dependency-name: nginxinc/nginx-unprivileged
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
   - package-ecosystem: docker-compose
     directory: /
     schedule:
       interval: weekly
+    ignore:
+      # Trocar a versão maior do PostgreSQL exige migrar o volume com dump e restore.
+      - dependency-name: postgis/postgis
+        update-types: ["version-update:semver-major"]
+      # O CI não sobe o stack completo; estas versões maiores pedem teste manual.
+      - dependency-name: redis
+        update-types: ["version-update:semver-major"]
+      - dependency-name: maxmindinc/geoipupdate
+        update-types: ["version-update:semver-major"]
