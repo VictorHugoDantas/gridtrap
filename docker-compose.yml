@@ -238,7 +238,7 @@ services:
     pids_limit: 32
 
   geoipupdate:
-    image: maxmindinc/geoipupdate:v7.1.0
+    image: maxmindinc/geoipupdate:v7.1.1
     profiles: [geoip]
     environment:
       GEOIPUPDATE_ACCOUNT_ID: ${GEOIPUPDATE_ACCOUNT_ID:-}
